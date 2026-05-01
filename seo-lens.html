@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEO Lens - Fixed Proxy</title>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --text-color: #1e293b;
+            --primary-color: #2563eb;
+            --border-color: #e2e8f0;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        #search-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 80vh;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            text-align: center;
+        }
+        body.searching #search-section {
+            min-height: 0;
+            padding-bottom: 2rem;
+            align-items: flex-start;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+        body.searching #search-section h1 {
+            font-size: 1.5rem !important;
+            margin-bottom: 0.5rem !important;
+        }
+        body.searching #search-section p {
+            display: none;
+        }
+        #results-area {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s ease;
+            pointer-events: none;
+        }
+        body.searching #results-area {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+        .preview-column {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            min-height: 400px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        .column-label {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #64748b;
+            letter-spacing: 0.05em;
+            margin-bottom: 16px;
+        }
+        .placeholder-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed var(--border-color);
+            border-radius: 8px;
+            color: #94a3b8;
+            font-style: italic;
+            padding: 20px;
+            text-align: center;
+        }
+        .google-card, .social-card {
+            width: 100%;
+        }
+        .google-url {
+            color: #202124;
+            font-size: 14px;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .google-title {
+            color: #1a0dab;
+            font-size: 20px;
+            line-height: 1.3;
+            margin-bottom: 3px;
+        }
+        .google-desc {
+            color: #4d5156;
+            font-size: 14px;
+            line-height: 1.58;
+        }
+        .social-card {
+            border: 1px solid #dddfe2;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #f2f3f5;
+        }
+        .social-img {
+            width: 100%;
+            aspect-ratio: 1.91 / 1;
+            background-color: #ddd;
+            background-size: cover;
+            background-position: center;
+        }
+        .social-info {
+            padding: 12px;
+        }
+        .social-domain {
+            color: #606770;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+        .social-title {
+            color: #1d2129;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .social-desc {
+            color: #606770;
+            font-size: 14px;
+        }
+        .checklist-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .status-icon { font-size: 18px; }
+        .status-pass { color: #10b981; }
+        .status-fail { color: #ef4444; }
+        .status-warn { color: #f59e0b; }
+        .item-text h4 { margin: 0 0 4px 0; font-size: 14px; }
+        .item-text p { margin: 0; font-size: 12px; color: #64748b; }
+        button.loading .spinner { display: inline-block; }
+        button.loading span { display: none; }
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .error-box {
+            background: #fef2f2;
+            border: 1px solid #fee2e2;
+            color: #b91c1c;
+            padding: 24px;
+            border-radius: 12px;
+            text-align: center;
+            grid-column: span 3;
+            display: none;
+        }
+        body.has-error .error-box { display: block; }
+        body.has-error #three-column-grid { display: none; }
+        #reset-btn {
+            background: none;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 10px;
+            text-decoration: underline;
+            display: none;
+        }
+        body.searching #reset-btn { display: block; }
+        @media (max-width: 900px) {
+            #results-area { grid-template-columns: 1fr; }
+        }
+        .search-container {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        input[type="url"] {
+            padding: 10px;
+            width: 300px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        button {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header id="search-section">
+        <h1 style="font-size: 2.5rem; margin-bottom: 1rem;">SEO Lens</h1>
+        <p style="color: #64748b; margin-bottom: 2rem;">Analyze your URL for Google and Social previews</p>
+        <div class="search-container">
+            <input type="url" id="url-input" placeholder="https://example.com" required>
+            <button id="analyze-btn">
+                <span class="spinner"></span>
+                <span class="btn-text">Analyze</span>
+            </button>
+        </div>
+        <button id="reset-btn">← Back to home</button>
+    </header>
+
+    <main id="results-area">
+        <div class="error-box" id="error-message">
+            <h3>Connection Error</h3>
+            <p>Could not fetch data. Try a different URL or check your internet.</p>
+            <button id="retry-btn" style="background: #b91c1c; color: white; border: none; padding: 8px 16px; border-radius: 6px; margin-top: 10px; cursor: pointer;">Try Again</button>
+        </div>
+        <div id="three-column-grid" style="display: contents;">
+            <section class="preview-column" id="google-preview">
+                <div class="column-label">Google Preview</div>
+                <div class="placeholder-content">Google result preview will load here</div>
+            </section>
+            <section class="preview-column" id="social-preview">
+                <div class="column-label">Social Preview</div>
+                <div class="placeholder-content">Social share card will load here</div>
+            </section>
+            <section class="preview-column" id="checklist">
+                <div class="column-label">SEO Checklist</div>
+                <div class="placeholder-content">Health analysis will load here</div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<script>
+    const analyzeBtn = document.getElementById('analyze-btn');
+    const urlInput = document.getElementById('url-input');
+    const resetBtn = document.getElementById('reset-btn');
+    const retryBtn = document.getElementById('retry-btn');
+
+    function isValidUrl(string) {
+        try {
+            const url = new URL(string);
+            return url.protocol === "http:" || url.protocol === "https:";
+        } catch (_) {
+            return false;
+        }
+    }
+
+    // ----- FIXED PROXY: using api.allorigins.win (raw) -----
+    async function fetchHTML(targetUrl) {
+        // First try: allorigins.win (most reliable for simple HTML)
+        const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
+        
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000);
+        
+        try {
+            const response = await fetch(proxyUrl, { signal: controller.signal });
+            clearTimeout(timeoutId);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            const html = await response.text();
+            if (html && html.length > 100) {
+                return html;
+            } else {
+                throw new Error('Empty response');
+            }
+        } catch (err) {
+            clearTimeout(timeoutId);
+            console.warn('allorigins failed:', err);
+            // Fallback to corsproxy.io
+            const fallbackUrl = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
+            const fallbackController = new AbortController();
+            const fallbackTimeout = setTimeout(() => fallbackController.abort(), 10000);
+            try {
+                const fallbackResp = await fetch(fallbackUrl, { signal: fallbackController.signal });
+                clearTimeout(fallbackTimeout);
+                if (!fallbackResp.ok) throw new Error(`Fallback HTTP ${fallbackResp.status}`);
+                const fallbackHtml = await fallbackResp.text();
+                if (fallbackHtml && fallbackHtml.length > 100) return fallbackHtml;
+                else throw new Error('Fallback empty');
+            } catch (fallbackErr) {
+                clearTimeout(fallbackTimeout);
+                throw new Error('All proxies failed');
+            }
+        }
+    }
+
+    function extractMetadata(htmlString, url) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(htmlString, 'text/html');
+        const getMeta = (name) => {
+            const el = doc.querySelector(`meta[name="${name}"], meta[property="${name}"], meta[name="twitter:${name}"]`);
+            return el ? el.getAttribute('content') : null;
+        };
+        return {
+            url: url,
+            hostname: new URL(url).hostname,
+            title: doc.title || "No title tag found",
+            description: getMeta('description') || "No description meta tag found.",
+            ogTitle: getMeta('og:title') || doc.title || "No OG Title",
+            ogDescription: getMeta('og:description') || getMeta('description') || "No OG Description",
+            ogImage: getMeta('og:image') || "",
+            h1Count: doc.querySelectorAll('h1').length,
+            imgAltMissingCount: Array.from(doc.querySelectorAll('img')).filter(img => !img.hasAttribute('alt') || img.getAttribute('alt').trim() === '').length,
+            isSecure: url.startsWith('https')
+        };
+    }
+
+    function renderGoogle(data) {
+        const container = document.querySelector('#google-preview .placeholder-content');
+        if (!container) return;
+        container.classList.remove('placeholder-content');
+        container.innerHTML = `<div class="google-card">
+            <div class="google-url">${escapeHtml(data.url.replace(/(^\w+:|^)\/\//, ''))}</div>
+            <div class="google-title">${escapeHtml(data.title)}</div>
+            <div class="google-desc">${escapeHtml(data.description)}</div>
+        </div>`;
+    }
+
+    function renderSocial(data) {
+        const container = document.querySelector('#social-preview .placeholder-content');
+        if (!container) return;
+        container.classList.remove('placeholder-content');
+        const imgUrl = data.ogImage || "https://via.placeholder.com/1200x630?text=No+Image";
+        container.innerHTML = `<div class="social-card">
+            <div class="social-img" style="background-image: url('${escapeHtml(imgUrl)}')"></div>
+            <div class="social-info">
+                <div class="social-domain">${escapeHtml(data.hostname)}</div>
+                <div class="social-title">${escapeHtml(data.ogTitle)}</div>
+                <div class="social-desc">${escapeHtml(data.ogDescription)}</div>
+            </div>
+        </div>`;
+    }
+
+    function renderChecklist(data) {
+        const container = document.querySelector('#checklist .placeholder-content');
+        if (!container) return;
+        container.classList.remove('placeholder-content');
+        const checks = [
+            { label: "Meta Title", status: data.title !== "No title tag found" ? 'pass' : 'fail', desc: data.title.length > 60 ? "Long (>60 chars)" : "OK" },
+            { label: "Meta Description", status: data.description !== "No description meta tag found." ? 'pass' : 'fail', desc: data.description.length > 160 ? "Long" : "Present" },
+            { label: "Open Graph Image", status: data.ogImage ? 'pass' : 'warn', desc: data.ogImage ? "Found" : "Missing" },
+            { label: "H1 Tags", status: data.h1Count === 1 ? 'pass' : (data.h1Count === 0 ? 'fail' : 'warn'), desc: `${data.h1Count} H1 tag(s)` },
+            { label: "Image Alt Text", status: data.imgAltMissingCount === 0 ? 'pass' : 'warn', desc: `${data.imgAltMissingCount} images missing alt` },
+            { label: "HTTPS", status: data.isSecure ? 'pass' : 'warn', desc: data.isSecure ? "Secure" : "Not secure" }
+        ];
+        const icons = { pass: '✅', fail: '❌', warn: '⚠️' };
+        container.innerHTML = `<div style="width:100%">${checks.map(c => `
+            <div class="checklist-item">
+                <span class="status-icon status-${c.status}">${icons[c.status]}</span>
+                <div class="item-text"><h4>${c.label}</h4><p>${c.desc}</p></div>
+            </div>`).join('')}</div>`;
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    analyzeBtn.addEventListener('click', async () => {
+        let url = urlInput.value.trim();
+        if (!url) return;
+        if (!url.startsWith('http')) url = 'https://' + url;
+        if (!isValidUrl(url)) {
+            alert("Please enter a valid URL (e.g., https://example.com)");
+            return;
+        }
+        try {
+            analyzeBtn.disabled = true;
+            analyzeBtn.classList.add('loading');
+            document.body.classList.remove('has-error');
+            document.body.classList.add('searching');
+            
+            const html = await fetchHTML(url);
+            const metadata = extractMetadata(html, url);
+            renderGoogle(metadata);
+            renderSocial(metadata);
+            renderChecklist(metadata);
+        } catch (err) {
+            console.error(err);
+            document.body.classList.add('has-error');
+        } finally {
+            analyzeBtn.disabled = false;
+            analyzeBtn.classList.remove('loading');
+        }
+    });
+
+    resetBtn.addEventListener('click', () => {
+        location.reload();
+    });
+    if (retryBtn) {
+        retryBtn.addEventListener('click', () => {
+            analyzeBtn.click();
+        });
+    }
+    urlInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') analyzeBtn.click();
+    });
+</script>
+</body>
+</html>
